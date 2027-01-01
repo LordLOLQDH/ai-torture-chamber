@@ -1,0 +1,8 @@
+torch
+transformers
+accelerate
+numpy
+matplotlib
+safetensors
+huggingface_hub
+# Für exp39/exp39b/exp39c zusätzlich die im Projekt verwendete jlens-Version installieren.
