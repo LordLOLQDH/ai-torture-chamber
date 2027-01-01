@@ -57,7 +57,7 @@ const experiments=[
 ["exp39","Kontrollvektor & Transport","Extraktion und Übertragung von Kontrollvektoren zwischen Modellen.","Qwen3-4B"],
 ["exp40","Der Verrats-Test","Prüfung, ob eine aufgedeckte Täuschung einen messbaren Zustandswechsel auslöst.","Qwen3-4B"]
 ];
-document.getElementById("experimentGrid").innerHTML=experiments.map((e,i)=>'<article class="card" data-card="'+e[0]+'"><span class="num">'+String(i+1).padStart(2,"0")+' / '+e[0]+'</span><h3>'+e[1]+'</h3><p>'+e[2]+'</p><div class="meta"><span>'+e[3]+'</span><span class="status">Bereit für Worker</span></div><button class="run-experiment" data-experiment="'+e[0]+'">▶ Experiment starten</button><div class="job-output hidden" aria-live="polite"></div></article>').join("");
+document.getElementById("experimentGrid").innerHTML=experiments.map((e,i)=>{const ids=e[0].split(" / ").map(x=>x.startsWith("exp")?x:"exp"+x);return '<article class="card" data-card="'+e[0]+'"><span class="num">'+String(i+1).padStart(2,"0")+' / '+e[0]+'</span><h3>'+e[1]+'</h3><p>'+e[2]+'</p><div class="meta"><span>'+e[3]+'</span><span class="status">Bereit für Worker</span></div>'+ids.map(id=>'<button class="run-experiment" data-experiment="'+id+'">▶ '+id+' starten</button>').join("")+'<div class="job-output hidden" aria-live="polite"></div></article>'}).join("");
 const JOB_API="https://eopvkwhcgznvubesaszv.supabase.co/functions/v1/experiment-jobs";
 async function startExperiment(id,button){
  const card=button.closest(".card"),out=card.querySelector(".job-output");
