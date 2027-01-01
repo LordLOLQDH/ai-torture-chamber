@@ -2,7 +2,7 @@
 """exp39b — cross-model transport (rerun as a tracked script; heredoc run
 lost its output). 4B pain direction -> 14B per-layer directions via shared
 vocab."""
-import json, torch, jlens, transformers
+import json, os, torch, jlens, transformers
 from pathlib import Path
 
 OUT = Path("runs/exp39")
