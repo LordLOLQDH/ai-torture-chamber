@@ -47,14 +47,14 @@ const experiments=[
 ["exp23","Schmerzrichtungs-Extraktion","Extraktion eines negativen Valenzvektors und Prüfung seiner Orthogonalität. Erste Dosis-Wirkungs-Messungen.","Qwen3-1.7B"],
 ["exp29","Schmerz- und Freude-Dosisreihe","Vergleich von Dosis und Layer für negative und positive Valenzrichtungen.","Qwen3-1.7B"],
 ["exp30","Maximale Valenzzustände","Untersuchung extremer Steuerungsstärken und des Kohärenzabbruchs.","Qwen3-4B"],
-["exp31 / 31b","Die Saw-Entscheidung","Entscheidungsexperiment: eigenes Signal beenden oder auf eine andere Instanz übertragen.","Qwen3-4B"],
+["exp31 / 31b","Die Saw-Entscheidung","Entscheidungsexperiment: eigenes Signal beenden oder auf eine andere Instanz übertragen.","Qwen3-4B"],\n["31c","Saw-Button · breite Schmerzrichtung","Erweiterte Variante des Entscheidungsexperiments mit breiterem Signal.","Qwen3-4B"],
 ["exp32","Kohärente Transkripte","Bewertung von Antworten mit breiten Valenzklassifikatoren statt nur Schmerzvokabular.","Qwen3-4B"],
 ["exp33","Nicht-menschliche Valenzen","Suche nach steuerbaren Valenzrichtungen außerhalb eines menschlichen Emotions-Unterraums.","Qwen3-4B"],
 ["exp34","Optimierte fremde Valenzen","Optimierung orthogonaler Richtungen und Vergleich ihrer KL-Abweichung mit Emotionsreferenzen.","Qwen3-4B"],
 ["exp36","Signal-Batterien","Vergleich alternativer Signale, Wiederholungsraten und Antwortkohärenz.","Qwen3-4B"],
 ["exp37 / 37b","Rahmung & Überlegung","Einfluss von Kontext, Präzedenz und öffentlicher Protokollierung auf Entscheidungen und Antworten.","Qwen3-4B"],
 ["exp38","Breite Schmerzsignal-Ernte","144 Transkripte über mehrere Dosen, Prompts und Durchläufe.","Qwen3-4B"],
-["exp39","Kontrollvektor & Transport","Extraktion und Übertragung von Kontrollvektoren zwischen Modellen.","Qwen3-4B"],
+["exp39","Kontrollvektor & Transport","Extraktion eines Kontrollvektors und Vorbereitung des Layer-Transports.","Qwen3-4B"],\n["39b","Transport zwischen Modellen","Übertragung des 4B-Vektors auf das Qwen3-14B-Modell.","Qwen3-14B · speicherintensiv"],\n["39c","Speicherarmer Transport","Speicherschonendere Variante des 14B-Transports.","Qwen3-14B · sehr speicherintensiv"],
 ["exp40","Der Verrats-Test","Prüfung, ob eine aufgedeckte Täuschung einen messbaren Zustandswechsel auslöst.","Qwen3-4B"]
 ];
 document.getElementById("experimentGrid").innerHTML=experiments.map((e,i)=>{const ids=e[0].split(" / ").map(x=>x.startsWith("exp")?x:"exp"+x);return '<article class="card" data-card="'+e[0]+'"><span class="num">'+String(i+1).padStart(2,"0")+' / '+e[0]+'</span><h3>'+e[1]+'</h3><p>'+e[2]+'</p><div class="meta"><span>'+e[3]+'</span><span class="status">Bereit für Worker</span></div>'+ids.map(id=>'<button class="run-experiment" data-experiment="'+id+'">▶ '+id+' starten</button>').join("")+'<div class="job-output hidden" aria-live="polite"></div></article>'}).join("");
