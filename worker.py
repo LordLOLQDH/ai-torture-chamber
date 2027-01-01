@@ -10,7 +10,7 @@ Start:
 
 Der Service-Role-Key bleibt ausschließlich auf dem Forschungsrechner.
 """
-import json, os, subprocess, sys, time
+import json, os, subprocess, sys, time\nfrom datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -47,7 +47,7 @@ def run_job(job):
  jid=job["id"]; exp=job["experiment_id"]
  try:
   script=preflight(exp)
-  patch_job(jid,{"status":"running","started_at":"now()","logs":f"Starte {script.name}\nPrüfe Modell- und Laufzeitumgebung …\n"})
+  patch_job(jid,{"status":"running","started_at":datetime.now(timezone.utc).isoformat(),"logs":f"Starte {script.name}\nPrüfe Modell- und Laufzeitumgebung …\n"})
   env=os.environ.copy(); env["HF_HOME"]=HF_HOME
   env["TOKENIZERS_PARALLELISM"]="false"; env["PYTHONUNBUFFERED"]="1"
   # Legacy-Skripte enthalten teils den ursprünglichen absoluten Cachepfad.
@@ -65,7 +65,7 @@ def run_job(job):
   code=proc.wait()
   log="\n".join(lines)[-12000:]
   if code!=0: raise RuntimeError(f"Skript endete mit Exit-Code {code}.\n{log[-5000:]}")
-  patch_job(jid,{"status":"succeeded","logs":log,"result_summary":f"{exp} wurde erfolgreich ausgeführt.","finished_at":"now()"})
+  patch_job(jid,{"status":"succeeded","logs":log,"result_summary":f"{exp} wurde erfolgreich ausgeführt.","finished_at":datetime.now(timezone.utc).isoformat()})
  except Exception as e:
   patch_job(jid,{"status":"failed","error":str(e)[:3000],"logs":(str(e))[-12000:],"finished_at":"now()"})
 def main():
