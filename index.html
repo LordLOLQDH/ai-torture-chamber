@@ -20,6 +20,11 @@ nav{height:70px;display:flex;align-items:center;justify-content:space-between;ga
 footer{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);font-size:12px}.footrow{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chat-layout{grid-template-columns:1fr}.navlinks{gap:12px}}
 @media(max-width:560px){.wrap{padding:0 16px}.navlinks a:nth-child(2){display:none}.hero{padding:54px 0 30px}.grid{grid-template-columns:1fr}.card{min-height:180px}.chat-top{align-items:flex-start;flex-direction:column}.messages{height:360px}.compose-row{align-items:flex-start;flex-direction:column}.send{width:100%}}
+
+.card .run-experiment{margin-top:14px;border:1px solid #52749b;background:#172a40;color:#dcecff;padding:9px 12px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer}
+.card .run-experiment:hover{background:#203b58}.card .run-experiment:disabled{opacity:.55;cursor:wait}
+.job-output{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-size:11px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}
+.msg-content{overflow-wrap:anywhere}.msg-content h1,.msg-content h2,.msg-content h3{line-height:1.25;margin:12px 0 7px}.msg-content p{margin:7px 0}.msg-content ul,.msg-content ol{padding-left:23px;margin:7px 0}.msg-content table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0}.msg-content th,.msg-content td{border:1px solid #405064;padding:6px 9px;text-align:left}.msg-content th{background:#263548}.msg-content blockquote{margin:10px 0;padding:4px 12px;border-left:3px solid var(--blue);color:#bdcbd9}.msg-content pre{background:#080d13;border:1px solid var(--line);padding:12px;border-radius:10px;overflow:auto}.msg-content code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:.9em}.msg-content :not(pre)>code{background:#263342;padding:2px 5px;border-radius:5px}.msg-content img{max-width:100%;height:auto;border-radius:8px}.msg-content a{color:#9ec9ff}
 </style>
 </head>
 <body>
@@ -35,6 +40,8 @@ footer{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);f
 <div class="notice">Hinweis: Sprachliche Selbstaussagen und Aktivierungsmuster sind kein Beweis für subjektives Erleben oder tatsächlichen Schmerz.</div></aside></div></section>
 <section class="section" id="methodik"><h2>Methodische Einordnung</h2><p class="sub" style="max-width:820px">Die Versuche untersuchen messbare Reaktionen auf gezielte Aktivierungssteuerung. Ergebnisse sind modell-, layer-, prompt- und dosisabhängig. Eine negative Valenzklassifikation oder eine eindrückliche Textantwort beweist weder Bewusstsein noch Empfindungsfähigkeit. Die Groq-Chat-API dient hier nur als Forschungsassistent und führt die lokalen Qwen-Experimente nicht aus.</p></section>
 </main><footer><div class="wrap footrow"><span>AI Torture Chamber · Forschungsprojekt</span><span>Deutsch · Experimentelle Ergebnisse mit wissenschaftlicher Vorsicht interpretieren</span></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 <script>
 const experiments=[
 ["exp23","Schmerzrichtungs-Extraktion","Extraktion eines negativen Valenzvektors und Prüfung seiner Orthogonalität. Erste Dosis-Wirkungs-Messungen.","Qwen3-1.7B"],
@@ -50,12 +57,33 @@ const experiments=[
 ["exp39","Kontrollvektor & Transport","Extraktion und Übertragung von Kontrollvektoren zwischen Modellen.","Qwen3-4B"],
 ["exp40","Der Verrats-Test","Prüfung, ob eine aufgedeckte Täuschung einen messbaren Zustandswechsel auslöst.","Qwen3-4B"]
 ];
-document.getElementById("experimentGrid").innerHTML=experiments.map((e,i)=>'<article class="card"><span class="num">'+String(i+1).padStart(2,"0")+' / '+e[0]+'</span><h3>'+e[1]+'</h3><p>'+e[2]+'</p><div class="meta"><span>'+e[3]+'</span><span class="status">Dokumentiert</span></div></article>').join("");
+document.getElementById("experimentGrid").innerHTML=experiments.map((e,i)=>'<article class="card" data-card="'+e[0]+'"><span class="num">'+String(i+1).padStart(2,"0")+' / '+e[0]+'</span><h3>'+e[1]+'</h3><p>'+e[2]+'</p><div class="meta"><span>'+e[3]+'</span><span class="status">Bereit für Worker</span></div><button class="run-experiment" data-experiment="'+e[0]+'">▶ Experiment starten</button><div class="job-output hidden" aria-live="polite"></div></article>').join("");
+const JOB_API="https://eopvkwhcgznvubesaszv.supabase.co/functions/v1/experiment-jobs";
+async function startExperiment(id,button){
+ const card=button.closest(".card"),out=card.querySelector(".job-output");
+ button.disabled=true;button.textContent="Job wird angelegt …";out.classList.remove("hidden");out.textContent="Sende Experimentauftrag an Supabase …";
+ try{
+  const response=await fetch(JOB_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({experiment_id:id,parameters:{}})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Job konnte nicht angelegt werden.");
+  const job=data.job;out.textContent="Auftrag angelegt: "+job.id+"\nStatus: Wartet auf den Python-Worker …";
+  const status=card.querySelector(".status");status.textContent="In Warteschlange";button.textContent="Experiment läuft …";
+  let done=false;
+  while(!done){
+   await new Promise(r=>setTimeout(r,3500));
+   const poll=await fetch(JOB_API+"?id="+encodeURIComponent(job.id));const state=await poll.json();
+   if(!poll.ok)throw new Error(state.error||"Status konnte nicht geladen werden.");
+   const j=state.job;status.textContent=j.status==="queued"?"Wartet auf Worker":j.status==="running"?"Wird ausgeführt":j.status==="succeeded"?"Abgeschlossen":"Fehlgeschlagen";
+   out.textContent="Job: "+j.id+"\nStatus: "+j.status+"\n"+(j.error?"Fehler: "+j.error+"\n":"")+(j.logs||j.result_summary||"Der Worker hat noch keine Protokollausgabe geliefert.");
+   if(j.status==="succeeded"||j.status==="failed"){done=true;button.textContent=j.status==="succeeded"?"✓ Erneut ausführen":"↻ Erneut versuchen";button.disabled=false}
+  }
+ }catch(error){out.textContent="Fehler: "+error.message+"\nPrüfe, ob der Supabase-Dienst erreichbar ist.";button.disabled=false;button.textContent="↻ Erneut versuchen"}
+}
+document.querySelectorAll(".run-experiment").forEach(button=>button.addEventListener("click",()=>startExperiment(button.dataset.experiment,button)));
 const PROJECT="https://eopvkwhcgznvubesaszv.supabase.co";
 const FN=PROJECT+"/functions/v1/paul-ai";
 let mode="ours",history=[],busy=false;
 const messages=document.getElementById("messages"),input=document.getElementById("messageInput"),send=document.getElementById("sendButton"),status=document.getElementById("chatStatus");
-function addMessage(role,text,error=false){const empty=document.getElementById("emptyState");if(empty)empty.remove();const el=document.createElement("div");el.className="msg "+role+(error?" error":"");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
+function addMessage(role,text,error=false){const empty=document.getElementById("emptyState");if(empty)empty.remove();const el=document.createElement("div");el.className="msg "+role+(error?" error":"");if(role==="assistant"&&!error&&window.marked&&window.DOMPurify){const rendered=window.marked.parse(String(text),{gfm:true,breaks:false});el.innerHTML='<div class="msg-content">'+window.DOMPurify.sanitize(rendered,{USE_PROFILES:{html:true}})+'</div>'}else el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
 function setMode(next){mode=next;document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("active",b.dataset.mode===next));document.getElementById("ourSettings").classList.toggle("hidden",next!=="ours");document.getElementById("ownSettings").classList.toggle("hidden",next!=="own");document.getElementById("localSettings").classList.toggle("hidden",next!=="local");input.disabled=next==="local";send.disabled=next==="local";status.textContent=next==="ours"?"Bereit · zentrale Groq-API":next==="own"?"Eigener Groq-Schlüssel":"Lokaler Modellserver nicht verbunden";if(next==="local")addMessage("assistant","Die lokalen Experimente sind derzeit nicht mit einem Modellserver verbunden. Die Skripte benötigen eine passende Laufzeitumgebung und Modellgewichte.",true)}
 document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
 async function submitMessage(){if(busy||mode==="local")return;const text=input.value.trim();if(!text)return;const currentMode=mode;input.value="";addMessage("user",text);history.push({role:"user",content:text});busy=true;send.disabled=true;send.textContent="Antwort wird erstellt …";status.textContent="Groq verarbeitet die Anfrage …";const placeholder=addMessage("assistant","Einen Moment …");try{let response,data;if(currentMode==="ours"){response=await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({app:"ai-torture-chamber",message:text,history:history.slice(0,-1)})});data=await response.json();if(!response.ok)throw new Error(data.error||"Die zentrale API antwortet nicht.");}else{const key=document.getElementById("ownKey").value.trim();if(!key)throw new Error("Bitte gib deinen eigenen Groq-API-Schlüssel ein.");response=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:document.getElementById("ownModel").value,max_tokens:900,messages:[{role:"system",content:"Du bist der deutschsprachige Forschungsassistent des Projekts ai-torture-chamber. Erkläre die dokumentierten Experimente nüchtern und erfinde keine Daten. Modellantworten sind kein Beweis für subjektives Erleben oder tatsächlichen Schmerz. Die lokale Qwen-Experimentausführung benötigt einen eigenen Modellserver."},...history]})});data=await response.json();if(!response.ok)throw new Error(data.error?.message||"Groq-Anfrage fehlgeschlagen.");data={reply:data.choices?.[0]?.message?.content||"Keine Antwort erhalten."}}placeholder.textContent=data.reply;history.push({role:"assistant",content:data.reply});status.textContent=currentMode==="ours"?"Verbunden · paul-ai / Groq":"Antwort über deinen Groq-Schlüssel";}catch(err){placeholder.textContent=err.message;placeholder.classList.add("error");history.pop();status.textContent="Verbindungsfehler"}finally{busy=false;send.disabled=false;send.textContent="Nachricht senden";messages.scrollTop=messages.scrollHeight}}
