@@ -10,7 +10,8 @@ Start:
 
 Der Service-Role-Key bleibt ausschließlich auf dem Forschungsrechner.
 """
-import json, os, subprocess, sys, time\nfrom datetime import datetime, timezone
+import json, os, subprocess, sys, time
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
